@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>KALAMASS TALENTS' MEET — Digital Scoreboard</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --muted:#9aa6c0; --accent1:#ffb020; --accent2:#22c1c3;
+    --glass: rgba(255,255,255,0.03);
+    --success:#4ade80; --danger:#fb7185;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:linear-gradient(180deg,#071024 0%, #07172f 100%); color:#e6eef8;
+    -webkit-font-smoothing:antialiased; min-height:100vh; padding:20px;
+  }
+  .app{
+    max-width:1200px; margin:0 auto;
+  }
+  header{
+    display:flex; gap:12px; align-items:center; justify-content:space-between; margin-bottom:16px;
+  }
+  .title{
+    display:flex; gap:16px; align-items:baseline;
+  }
+  h1{font-size:20px; margin:0; letter-spacing:0.4px}
+  .subtitle{color:var(--muted); font-size:13px}
+  .controls{display:flex; gap:8px; align-items:center}
+  button, .btn {
+    background:var(--accent2); color:#021018; border:none; padding:8px 12px; border-radius:8px; cursor:pointer;
+    font-weight:600;
+  }
+  .btn.secondary{background:transparent; border:1px solid rgba(255,255,255,0.06); color:var(--muted)}
+  .grid{display:grid; grid-template-columns: 1fr 380px; gap:16px}
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px; padding:14px; box-shadow: 0 6px 18px rgba(2,6,23,0.6);
+  }
+  .section-title{font-size:13px; color:var(--muted); margin-bottom:8px; display:flex; justify-content:space-between}
+  table{width:100%; border-collapse:collapse; font-size:13px}
+  thead th{ text-align:left; font-size:12px; color:var(--muted); padding:8px 6px; border-bottom:1px dashed rgba(255,255,255,0.04)}
+  tbody td{padding:6px; vertical-align:middle; border-bottom:1px solid rgba(255,255,255,0.02)}
+  input[type=text], select{background:transparent; color:inherit; border:1px solid rgba(255,255,255,0.04); padding:6px 8px; border-radius:6px; width:100%}
+  .small{font-size:12px; color:var(--muted)}
+  .muted{color:var(--muted)}
+  .add-row{display:flex; gap:8px; margin-bottom:10px}
+  .table-wrap{max-height:420px; overflow:auto; padding-right:6px}
+  .totals-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
+  .team-card{padding:12px; border-radius:10px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));}
+  .team-name{font-weight:700; font-size:14px}
+  .points{font-size:18px; font-weight:800; margin-top:6px}
+  .gold{background:linear-gradient(90deg,#ffd56b33,#ffd56b22); box-shadow:0 6px 20px rgba(255,181,54,0.08); border:1px solid rgba(255,181,54,0.12)}
+  footer{margin-top:14px; color:var(--muted); font-size:13px; text-align:center}
+  .mini{font-size:12px}
+  .export-row{display:flex; gap:8px; align-items:center}
+  .lead-badge{display:inline-block; padding:6px 8px; border-radius:999px; font-weight:700; background:linear-gradient(90deg,var(--accent1),var(--accent2)); color:#071018; font-size:12px}
+  .center{text-align:center}
+  /* presentation mode */
+  .fs-btn{background:var(--accent1); color:#071018}
+  @media (max-width:980px){
+    .grid{grid-template-columns: 1fr}
+    .table-wrap{max-height:340px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title">
+      <div>
+        <h1>KALAMASS TALENTS’ MEET — Digital Scoreboard</h1>
+        <div class="subtitle">Enter results → Auto-calc → Live leaderboard</div>
+      </div>
+      <div style="margin-left:12px">
+        <span class="lead-badge">Event</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="fullscreenBtn" class="fs-btn">Enter Presentation</button>
+      <button id="importBtn" class="btn secondary">Import CSV</button>
+      <button id="exportBtn" class="btn">Export CSV</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- LEFT: Data Entry -->
+    <section class="card">
+      <div class="section-title">
+        <div>Data Entry</div>
+        <div class="small muted">One row per participant-event</div>
+      </div>
+
+      <div class="add-row">
+        <select id="catIn" aria-label="Category">
+          <option value="Sanaviya">Sanaviya</option>
+          <option value="Bakalooriya">Bakalooriya</option>
+          <option value="General">General</option>
+        </select>
+        <select id="typeIn" aria-label="Type">
+          <option value="Stage">Stage</option>
+          <option value="Off-Stage">Off-Stage</option>
+        </select>
+        <input id="progIn" placeholder="Programme" />
+        <input id="nameIn" placeholder="Participant name" />
+        <select id="teamIn">
+          <option value="Al Qasar">Al Qasar</option>
+          <option value="Al Bayzin">Al Bayzin</option>
+        </select>
+        <select id="posIn">
+          <option value="">Pos</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+        </select>
+        <select id="gradeIn">
+          <option value="">Gr</option>
+          <option value="A">A</option>
+          <option value="B">B</option>
+          <option value="C">C</option>
+        </select>
+        <button id="addBtn" class="btn">Add</button>
+      </div>
+
+      <div class="table-wrap">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th style="width:130px">Category / Type</th>
+              <th>Programme</th>
+              <th>Participant</th>
+              <th style="width:110px">Team</th>
+              <th style="width:80px">Pos</th>
+              <th style="width:80px">Grade</th>
+              <th style="width:110px">PositionPts</th>
+              <th style="width:90px">GradePts</th>
+              <th style="width:90px">Total</th>
+              <th style="width:80px">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; margin-top:10px; align-items:center">
+        <div class="mini muted">Tip: edit rows inline, delete if mistaken.</div>
+        <div class="export-row">
+          <button id="clearBtn" class="btn secondary">Clear All</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Dashboard -->
+    <aside class="card">
+      <div class="section-title">
+        <div>Leaderboard</div>
+        <div class="small muted" id="lastUpdated">Last updated: —</div>
+      </div>
+
+      <div style="margin-bottom:12px">
+        <div style="font-weight:800; font-size:16px">Team Totals</div>
+        <div class="small muted">By Category & Grand Total</div>
+      </div>
+
+      <div id="totalsArea" class="totals-grid">
+        <!-- Team summary cards will be injected here -->
+      </div>
+
+      <hr style="margin:12px 0; border:none; border-top:1px solid rgba(255,255,255,0.03)" />
+
+      <div style="margin-top:6px;">
+        <div style="font-weight:700; margin-bottom:8px">Category Leaders</div>
+        <div id="leadersArea" class="totals-grid"></div>
+      </div>
+
+      <div style="margin-top:12px; display:flex; gap:8px; justify-content:space-between; align-items:center">
+        <div class="small muted">Projector mode: use full screen</div>
+        <div style="display:flex; gap:8px">
+          <button id="showTopBtn" class="btn secondary">Highlight Leaders</button>
+          <button id="presentBtn" class="btn">Present</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <div>Built for <strong>KALAMASS TALENTS’ MEET</strong> • Scoring: Position 1/2/3 = 5/3/1 • Grade A/B/C = 3/2/1</div>
+  </footer>
+</div>
+
+<!-- Hidden file input for import -->
+<input id="fileInput" type="file" accept=".csv" style="display:none" />
+
+<script>
+/*
+  JS logic:
+  - Maintains an array of rows (objects)
+  - Row calculation: positionPoints = (1->5,2->3,3->1) ; gradePoints = (A->3,B->2,C->1) ; total = sum
+  - Aggregates by team & category.
+*/
+
+// initial data (empty)
+let rows = [];
+
+// Teams & categories (hard-coded per spec)
+const TEAMS = ["Al Qasar","Al Bayzin"];
+const CATEGORIES = ["Sanaviya","Bakalooriya","General"];
+const TYPES = ["Stage","Off-Stage"];
+
+// helpers
+function posPoints(p){
+  if(p === "1" || p === 1) return 5;
+  if(p === "2" || p === 2) return 3;
+  if(p === "3" || p === 3) return 1;
+  return 0;
+}
+function gradePoints(g){
+  if(!g) return 0;
+  if(g.toUpperCase() === "A") return 3;
+  if(g.toUpperCase() === "B") return 2;
+  if(g.toUpperCase() === "C") return 1;
+  return 0;
+}
+
+function recalcRow(r){
+  r.positionPoints = posPoints(r.position);
+  r.gradePoints = gradePoints(r.grade);
+  r.total = r.positionPoints + r.gradePoints;
+}
+
+// UI references
+const tbody = document.getElementById('tbody');
+const lastUpdated = document.getElementById('lastUpdated');
+const totalsArea = document.getElementById('totalsArea');
+const leadersArea = document.getElementById('leadersArea');
+
+function render(){
+  // render table
+  tbody.innerHTML = "";
+  rows.forEach((r, i)=>{
+    recalcRow(r);
+    const tr = document.createElement('tr');
+
+    const catCell = document.createElement('td');
+    catCell.innerHTML = `<div style="font-weight:700">${r.category}</div><div class="small muted">${r.type}</div>`;
+    tr.appendChild(catCell);
+
+    const prog = document.createElement('td');
+    prog.innerHTML = `<input data-field="programme" data-idx="${i}" value="${escapeHtml(r.programme||'')}" />`;
+    tr.appendChild(prog);
+
+    const name = document.createElement('td');
+    name.innerHTML = `<input data-field="participant" data-idx="${i}" value="${escapeHtml(r.participant||'')}" />`;
+    tr.appendChild(name);
+
+    const teamCell = document.createElement('td');
+    teamCell.innerHTML = `<select data-field="team" data-idx="${i}">
+      ${TEAMS.map(t => `<option ${t===r.team?'selected':''}>${t}</option>`).join('')}
+    </select>`;
+    tr.appendChild(teamCell);
+
+    const posCell = document.createElement('td');
+    posCell.innerHTML = `<select data-field="position" data-idx="${i}">
+      <option value="">-</option>
+      <option value="1" ${r.position==='1'?'selected':''}>1</option>
+      <option value="2" ${r.position==='2'?'selected':''}>2</option>
+      <option value="3" ${r.position==='3'?'selected':''}>3</option>
+    </select>`;
+    tr.appendChild(posCell);
+
+    const gradeCell = document.createElement('td');
+    gradeCell.innerHTML = `<select data-field="grade" data-idx="${i}">
+      <option value="">-</option>
+      <option value="A" ${r.grade==='A'?'selected':''}>A</option>
+      <option value="B" ${r.grade==='B'?'selected':''}>B</option>
+      <option value="C" ${r.grade==='C'?'selected':''}>C</option>
+    </select>`;
+    tr.appendChild(gradeCell);
+
+    const posPts = document.createElement('td');
+    posPts.textContent = r.positionPoints || 0;
+    tr.appendChild(posPts);
+
+    const gradePts = document.createElement('td');
+    gradePts.textContent = r.gradePoints || 0;
+    tr.appendChild(gradePts);
+
+    const totalCell = document.createElement('td');
+    totalCell.innerHTML = `<strong>${r.total||0}</strong>`;
+    tr.appendChild(totalCell);
+
+    const action = document.createElement('td');
+    action.innerHTML = `<button data-action="del" data-idx="${i}" class="btn secondary">Delete</button>`;
+    tr.appendChild(action);
+
+    tbody.appendChild(tr);
+  });
+
+  // wire up inline input events
+  Array.from(tbody.querySelectorAll('input,select,button')).forEach(el=>{
+    if(el.tagName === 'BUTTON'){
+      el.onclick = (e)=>{
+        const idx = parseInt(el.dataset.idx);
+        rows.splice(idx,1);
+        render();
+        updateLast();
+      };
+      return;
+    }
+    el.onchange = el.oninput = ()=>{
+      const idx = parseInt(el.dataset.idx);
+      const f = el.dataset.field;
+      if(!Number.isNaN(idx) && f){
+        rows[idx][f] = el.value;
+        recalcRow(rows[idx]);
+        render();
+        updateLast();
+      }
+    };
+  });
+
+  renderTotals();
+}
+
+function renderTotals(){
+  // aggregate: totals[team][category] = sum
+  const totals = {};
+  TEAMS.forEach(t => {
+    totals[t] = {};
+    CATEGORIES.forEach(c => totals[t][c] = 0);
+    totals[t].grand = 0;
+  });
+
+  rows.forEach(r=>{
+    recalcRow(r);
+    if(TEAMS.includes(r.team) && CATEGORIES.includes(r.category)){
+      totals[r.team][r.category] += r.total;
+      totals[r.team].grand += r.total;
+    } else if (TEAMS.includes(r.team) && r.category === "General"){
+      totals[r.team].grand += r.total;
+      totals[r.team][r.category] += r.total;
+    }
+  });
+
+  // Render team cards
+  totalsArea.innerHTML = "";
+  TEAMS.forEach(team=>{
+    const wrapper = document.createElement('div');
+    wrapper.className = 'team-card';
+    const grand = totals[team].grand || 0;
+    wrapper.innerHTML = `
+      <div class="team-name">${team}</div>
+      <div class="small muted">Sanaviya: ${totals[team].Sanaviya || 0}</div>
+      <div class="small muted">Bakalooriya: ${totals[team].Bakalooriya || 0}</div>
+      <div class="small muted">General: ${totals[team].General || 0}</div>
+      <div class="points">${grand}</div>
+    `;
+    totalsArea.appendChild(wrapper);
+  });
+
+  // find leader overall and per category
+  const leaderOverall = TEAMS.slice().sort((a,b)=> (totals[b].grand || 0) - (totals[a].grand || 0))[0];
+  // highlight leader
+  Array.from(totalsArea.children).forEach((el,idx)=>{
+    el.classList.remove('gold');
+    if(TEAMS[idx] === leaderOverall) el.classList.add('gold');
+  });
+
+  // per category leaders
+  leadersArea.innerHTML = "";
+  CATEGORIES.forEach(cat=>{
+    const sorted = TEAMS.slice().sort((a,b)=> (totals[b][cat]||0) - (totals[a][cat]||0));
+    const leader = sorted[0];
+    const leaderPts = totals[leader][cat]||0;
+    const node = document.createElement('div');
+    node.className = 'team-card';
+    node.innerHTML = `<div style="font-weight:700">${cat}</div>
+                      <div class="small muted">Leader</div>
+                      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px">
+                        <div>
+                          <div style="font-weight:800">${leader}</div>
+                          <div class="small muted">Points: ${leaderPts}</div>
+                        </div>
+                        <div>
+                          <div style="font-size:22px; font-weight:900">${leaderPts}</div>
+                        </div>
+                      </div>`;
+    leadersArea.appendChild(node);
+  });
+}
+
+function addRowFromInputs(){
+  const category = document.getElementById('catIn').value;
+  const type = document.getElementById('typeIn').value;
+  const programme = document.getElementById('progIn').value.trim();
+  const participant = document.getElementById('nameIn').value.trim();
+  const team = document.getElementById('teamIn').value;
+  const position = document.getElementById('posIn').value;
+  const grade = document.getElementById('gradeIn').value;
+
+  if(!participant){
+    alert('Please enter participant name.');
+    return;
+  }
+  const newRow = {category, type, programme, participant, team, position, grade, positionPoints:0, gradePoints:0, total:0};
+  recalcRow(newRow);
+  rows.push(newRow);
+  // clear quick inputs (keep category/type/team to speed)
+  document.getElementById('progIn').value = '';
+  document.getElementById('nameIn').value = '';
+  document.getElementById('posIn').value = '';
+  document.getElementById('gradeIn').value = '';
+  render();
+  updateLast();
+}
+
+// utils
+function updateLast(){
+  const now = new Date();
+  lastUpdated.textContent = 'Last updated: ' + now.toLocaleString();
+}
+function escapeHtml(s){
+  if(!s) return '';
+  return s.replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+
+// wire buttons
+document.getElementById('addBtn').onclick = addRowFromInputs;
+document.getElementById('clearBtn').onclick = ()=>{
+  if(confirm('Clear all rows?')){ rows = []; render(); updateLast(); }
+};
+
+// export CSV
+function toCSV(){
+  const header = ["Category","Type","Programme","Participant","Team","Position","Grade","PositionPoints","GradePoints","Total"];
+  const lines = [header.join(',')];
+  rows.forEach(r=>{
+    const arr = [r.category,r.type,r.programme || '', r.participant || '', r.team || '', r.position || '', r.grade || '', r.positionPoints || 0, r.gradePoints || 0, r.total || 0];
+    // escape commas/quotes
+    lines.push(arr.map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+  });
+  return lines.join('\n');
+}
+document.getElementById('exportBtn').onclick = ()=>{
+  const csv = toCSV();
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'kalamass_scoreboard_export.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};
+
+// import CSV
+document.getElementById('importBtn').onclick = ()=> document.getElementById('fileInput').click();
+document.getElementById('fileInput').onchange = function(e){
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    parseCSV(ev.target.result);
+    e.target.value = '';
+  };
+  reader.readAsText(f);
+};
+function parseCSV(csv){
+  // Simple CSV parser: handle quoted fields
+  const lines = csv.split(/\r?\n/).filter(l=>l.trim()!=='');
+  if(lines.length <= 1){ alert('No data found in CSV'); return; }
+  const newRows = [];
+  for(let i=1;i<lines.length;i++){
+    const row = parseCSVLine(lines[i]);
+    if(!row) continue;
+    // expect at least 6 columns (Category,Type,Programme,Participant,Team,Position,Grade,...)
+    const [category,type,programme,participant,team,position,grade] = row;
+    if(!participant) continue;
+    const obj = {category: category||'Sanaviya', type:type||'Stage', programme:programme||'', participant:participant||'', team:team||'Al Qasar', position:position||'', grade:grade||''};
+    recalcRow(obj);
+    newRows.push(obj);
+  }
+  if(newRows.length){
+    rows = rows.concat(newRows);
+    render();
+    updateLast();
+    alert('Imported ' + newRows.length + ' rows.');
+  } else alert('No valid rows found');
+}
+function parseCSVLine(line){
+  const out = [];
+  let cur = '', inQuotes = false;
+  for(let i=0;i<line.length;i++){
+    const ch = line[i];
+    if(ch === '"' ){
+      if(inQuotes && line[i+1] === '"'){ cur += '"'; i++; continue; }
+      inQuotes = !inQuotes;
+      continue;
+    }
+    if(ch === ',' && !inQuotes){ out.push(cur); cur=''; continue; }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.map(s=>s.trim());
+}
+
+// presentation / fullscreen
+const presentBtn = document.getElementById('presentBtn');
+const fullscreenBtn = document.getElementById('fullscreenBtn');
+fullscreenBtn.onclick = ()=> toggleFullscreen();
+presentBtn.onclick = ()=> togglePresentation();
+function toggleFullscreen(){
+  if(!document.fullscreenElement) document.documentElement.requestFullscreen();
+  else if(document.exitFullscreen) document.exitFullscreen();
+}
+function togglePresentation(){
+  // simple: enlarge leaderboard area in fullscreen
+  toggleFullscreen();
+  // optionally scroll to leaderboard
+  setTimeout(()=> {
+    document.querySelector('aside.card').scrollIntoView({behavior:'smooth', block:'center'});
+  }, 600);
+}
+
+// highlight leaders button (temporary blink)
+document.getElementById('showTopBtn').onclick = ()=>{
+  const golds = document.querySelectorAll('.gold');
+  golds.forEach(el => { el.style.transition='transform 0.25s'; el.style.transform='scale(1.03)'; });
+  setTimeout(()=> golds.forEach(el => el.style.transform='scale(1)'), 350);
+};
+
+// keyboard: add on Enter in name input
+document.getElementById('nameIn').addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') addRowFromInputs();
+});
+
+// init sample optional (comment out if not desired)
+const SAMPLE = [
+  {category:"Sanaviya", type:"Stage", programme:"Speech MAL", participant:"Ajmal P", team:"Al Qasar", position:"1", grade:"A"},
+  {category:"Sanaviya", type:"Stage", programme:"Song MAL", participant:"Adil", team:"Al Bayzin", position:"2", grade:"B"},
+  {category:"Bakalooriya", type:"Off-Stage", programme:"Essay ENG", participant:"Shameem", team:"Al Qasar", position:"3", grade:"C"},
+];
+// populate sample to show layout
+SAMPLE.forEach(r=>{ recalcRow(r); rows.push(r); });
+render();
+updateLast();
+
+/* small utility: Prevent XSS injection via innerHTML for inputs (we use value attr on inputs, so safe) */
+function sanitizeStr(s){ return String(s).replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>
